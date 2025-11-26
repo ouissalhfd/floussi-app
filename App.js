@@ -1,23 +1,26 @@
-import React, { useState, useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { onAuthStateChanged } from 'firebase/auth';
-import { Home, PieChart, Settings, Plus, User } from 'lucide-react-native';
-import { View, ActivityIndicator, Platform } from 'react-native';
+import { Home, PieChart, Plus, Settings, User } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { auth } from './src/config/firebase';
-import { BudgetProvider } from './src/context/BudgetContext';
-import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { COLORS } from './src/constants/theme';
+import { BudgetProvider } from './src/context/BudgetContext';
+import { DaretProvider } from './src/context/DaretContext';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 
-import AuthScreen from './src/screens/AuthScreen';
-import HomeScreen from './src/screens/HomeScreen';
-import AddScreen from './src/screens/AddScreen';
-import StatsScreen from './src/screens/StatsScreen';
-import SettingsScreen from './src/screens/SettingsScreen';
-import ProfileScreen from './src/screens/ProfileScreen';
 import * as Notifications from 'expo-notifications'; // <--- AJOUTE CET IMPORT
+import AddScreen from './src/screens/AddScreen';
+import AuthScreen from './src/screens/AuthScreen';
+import { DaretDetailScreen } from './src/screens/DaretDetailScreen';
+import { CreateDaretScreen, DaretListScreen } from './src/screens/DaretListScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
+import StatsScreen from './src/screens/StatsScreen';
 
 // --- CONFIGURATION DES NOTIFICATIONS ---
 Notifications.setNotificationHandler({
@@ -98,6 +101,15 @@ function AppTabs() {
         component={ProfileScreen} 
         options={{ tabBarIcon: ({ color }) => <User color={color} size={24} /> }} 
       />
+
+      <Tab.Screen 
+        name="Daret" 
+        component={DaretListScreen} 
+        options={{ 
+          tabBarLabel: 'Darets',
+          tabBarIcon: ({ color }) => <PieChart color={color} size={24} /> 
+        }} 
+      />
     </Tab.Navigator>
   );
 }
@@ -119,6 +131,8 @@ function MainNavigation() {
         <>
           <Stack.Screen name="MainTabs" component={AppTabs} />
           <Stack.Screen name="Ajout" component={AddScreen} options={{ presentation: 'modal', headerShown: true, title: 'Nouvelle Opération' }} />
+          <Stack.Screen name="CreateDaret" component={CreateDaretScreen} options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="DaretDetail" component={DaretDetailScreen} options={{ presentation: 'card', headerShown: false }} />
         </>
       ) : (
         <Stack.Screen name="Auth" component={AuthScreen} />
@@ -131,9 +145,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <BudgetProvider>
-        <NavigationContainer>
-          <MainNavigation />
-        </NavigationContainer>
+        <DaretProvider>
+          <NavigationContainer>
+            <MainNavigation />
+          </NavigationContainer>
+        </DaretProvider>
       </BudgetProvider>
     </ThemeProvider>
   );
