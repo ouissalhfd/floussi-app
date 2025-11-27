@@ -1,50 +1,94 @@
-# Welcome to your Expo app 👋
+# 💰 Floussi - Application de Gestion de Budget Marocaine
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Floussi** est une solution mobile complète conçue pour simplifier la gestion financière quotidienne au Maroc. Elle combine un suivi budgétaire moderne avec des pratiques culturelles locales comme la **Daret** (Tontine) et la **Sando9ti** (Tirelire).
 
-## Get started
+---
 
-1. Install dependencies
+## 🌟 Fonctionnalités Détaillées
 
-   ```bash
-   npm install
-   ```
+### 1. 🔐 Authentification & Sécurité
+* **Connexion / Inscription :** Sécurisée via Firebase Authentication.
+* **Mot de passe oublié :** Envoi d'email de réinitialisation automatique.
+* **Sécurité :** Les données sensibles sont protégées.
 
-2. Start the app
+### 2. 💸 Gestion de Budget (Cœur de l'appli)
+* **Suivi en temps réel :** Calcul automatique du "Solde Restant" (Revenus - Dépenses).
+* **Ajout rapide :** Interface type "Calculatrice" pour ajouter une dépense en 2 secondes.
+* **Catégorisation :** Icônes intelligentes (Nourriture, Transport, Factures...).
+* **Historique :** Liste des dernières opérations avec indicateurs visuels (Flèches Verte/Rouge).
 
-   ```bash
-   npx expo start
-   ```
+### 3. 🤝 Module "Daret" (Gestion de Tontine)
+* **Création personnalisée :** Définition du montant, du nombre de membres et de la fréquence.
+* **Suivi des tours :** Visualisation claire de qui doit recevoir l'argent ce mois-ci.
+* **Logique comptable :**
+    * *Paiement :* Déduit automatiquement la cotisation du solde principal.
+    * *Réception :* Ajoute automatiquement le "Pot" total au solde principal.
+* **États :** Possibilité de mettre une Daret en pause.
 
-In the output, you'll find options to open the app in a
+### 4. 🐷 Module "Sando9ti" (Épargne & Objectifs)
+* **Objectifs multiples :** Créer des cagnottes virtuelles (ex: "Voyage", "PC", "Urgence").
+* **Barres de progression :** Visualisation graphique de l'avancement et couleurs dynamiques (Jaune/Vert).
+* **Opérations :** Déposer ou Retirer de l'argent d'un objectif (connecté au solde principal).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### 5. 📊 Statistiques & Analyse
+* **Visualisation :** Graphiques (Camembert) pour comprendre la répartition des dépenses.
+* **Détails par catégorie :** Voir exactement combien a été dépensé pour chaque poste.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### 6. ⚙️ Outils & Personnalisation
+* **Mode Sombre (Dark Mode) :** Interface entièrement adaptative (Noir/Vert) pour le confort visuel.
+* **Devises en temps réel :** Affichage des taux de change (Euro/Dollar vers Dirham) via API.
+* **Profil Utilisateur :**
+    * Ajout de photo de profil (Stockage local).
+    * Modification du Nom/Mot de passe.
+* **Export & Rappels :** Génération de rapports PDF et notifications de rappel quotidien.
+* **Zone de Danger :** Possibilité de réinitialiser toutes les données.
 
-## Get a fresh project
+---
 
-When you're ready, run:
+## 🛠️ Stack Technique
 
-```bash
-npm run reset-project
-```
+* **Framework :** React Native (Expo SDK 51).
+* **Langage :** JavaScript (ES6+).
+* **Backend (Auth) :** Firebase Authentication.
+* **Base de Données Locale :** `@react-native-async-storage` (Architecture Hybride Offline-First).
+* **API Externe :** Frankfurter API (Taux de change).
+* **UI/UX :**
+    * `lucide-react-native` (Icônes vectorielles).
+    * `expo-linear-gradient` (Design).
+    * `expo-image-picker` (Galerie photo).
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## 📦 Installation & Démarrage
 
-To learn more about developing your project with Expo, look at the following resources:
+1.  **Cloner le projet :**
+    ```bash
+    git clone [https://github.com/ouissalhfd/floussi-app.git](https://github.com/ouissalhfd/floussi-app.git)
+    cd floussi-app
+    ```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+2.  **Installer les dépendances :**
+    ```bash
+    npm install
+    ```
 
-## Join the community
+3.  **Lancer l'application :**
+    ```bash
+    npx expo start -c
+    ```
 
-Join our community of developers creating universal apps.
+4.  **Tester :**
+    * Scannez le QR Code avec l'application **Expo Go** (Android) ou l'appareil photo (iOS).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+
+## 👥 Auteurs du Projet
+
+Ce projet a été conçu et développé par :
+
+* **Haffad Ouissal**
+* **Sadoq Aya**
+* **Zarouil Ghita**
+
+---
+*Projet Académique - 2025*

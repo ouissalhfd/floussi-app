@@ -35,7 +35,6 @@ export const CATEGORIES = [
   { id: 'eid_voyage', name: 'Eids ', icon: Plane, color: '#84cc16', bg: '#d9f99d', defaultLimit: 1400 },
   { id: 'auto_ent', name: 'Auto Entretien', icon: Wrench, color: '#475569', bg: '#f1f5f9', defaultLimit: 500 },
   { id: 'imprevus', name: 'Imprévus', icon: AlertTriangle, color: '#ef4444', bg: '#fee2e2', defaultLimit: 1000 },
-  { id: 'epargne', name: 'Épargne', icon: PiggyBank, color: '#10b981', bg: '#d1fae5', defaultLimit: 3700 },
   { id: 'divers', name: 'Autre',  icon: MoreHorizontal, color: '#94a3b8', bg: '#f1f5f9', defaultLimit: 500 },
 ];
 

@@ -1,66 +1,65 @@
-import { AlertCircle, ArrowRight, Plus, X } from 'lucide-react-native';
+import { AlertCircle, ArrowRight, Plus, X, Filter } from 'lucide-react-native';
 import { useState } from 'react';
 import {
-    Alert,
-    FlatList,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert, FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, Platform, StatusBar
 } from 'react-native';
 import { COLORS } from '../constants/theme';
 import { useDaret } from '../context/DaretContext';
+import { useTheme } from '../context/ThemeContext';
 import { generateId } from '../utils/daretHelpers';
 
 /**
- * 📋 Écran principal affichant toutes les Darets
+ * 📋 Écran principal : LISTE DES DARETS
  */
 export const DaretListScreen = ({ navigation }) => {
   const { darets, loading, deleteDaret, pauseDaret, resumeDaret } = useDaret();
-  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'active', 'paused'
+  const { theme } = useTheme();
+  const [filterStatus, setFilterStatus] = useState('all'); 
 
+  const safeDarets = darets || [];
+  
+  // Filtrage
   const filtered = filterStatus === 'all'
-    ? darets
-    : darets.filter(d => d.status === filterStatus);
+    ? safeDarets
+    : safeDarets.filter(d => d.status === filterStatus);
 
+  // Gestion Suppression
   const handleDeleteDaret = (daretId, daretName) => {
     Alert.alert(
-      'Supprimer cette Daret?',
-      `Êtes-vous sûr de vouloir supprimer "${daretName}"? Cette action est irréversible.`,
+      'Supprimer',
+      `Supprimer définitivement "${daretName}" ?`,
       [
-        { text: 'Annuler', onPress: () => {}, style: 'cancel' },
-        {
-          text: 'Supprimer',
-          onPress: () => deleteDaret(daretId),
-          style: 'destructive',
-        },
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Supprimer', onPress: () => deleteDaret(daretId), style: 'destructive' },
       ]
     );
   };
 
+  // Gestion Pause/Reprise
   const handleToggleDaret = (daret) => {
-    if (daret.status === 'active') {
-      pauseDaret(daret.id);
-    } else {
-      resumeDaret(daret.id);
-    }
+    if (daret.status === 'active') pauseDaret(daret.id);
+    else resumeDaret(daret.id);
   };
 
+  // Chargement
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.loadingText}>Chargement des Darets...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: theme.bg }]}>
+        <Text style={[styles.loadingText, { color: theme.text }]}>Chargement...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      {/* En-tête */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>🏦 Mes Darets</Text>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+      <StatusBar barStyle={theme.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
+
+      {/* --- HEADER --- */}
+      <View style={[styles.header, { backgroundColor: theme.bg, borderBottomColor: theme.border }]}>
+        <View>
+            <Text style={[styles.headerTitle, { color: theme.text }]}>Mes Darets</Text>
+            <Text style={{ color: theme.subText, fontSize: 13 }}>Gère tes cercles d'épargne</Text>
+        </View>
         <TouchableOpacity
           style={styles.addBtn}
           onPress={() => navigation.navigate('CreateDaret')}
@@ -69,135 +68,148 @@ export const DaretListScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      {/* Filtres */}
-      <View style={styles.filterRow}>
-        {['all', 'active', 'paused'].map(status => (
-          <TouchableOpacity
-            key={status}
-            style={[
-              styles.filterBtn,
-              filterStatus === status && styles.filterBtnActive,
-            ]}
-            onPress={() => setFilterStatus(status)}
-          >
-            <Text
-              style={[
-                styles.filterText,
-                filterStatus === status && styles.filterTextActive,
-              ]}
-            >
-              {status === 'all' ? '📊 Toutes' : status === 'active' ? '🟢 Actives' : '⏸️ Pausées'}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      {/* --- FILTRES --- */}
+      <View style={styles.filterContainer}>
+        {['all', 'active', 'paused'].map(status => {
+            const labels = { all: 'Toutes', active: 'En cours', paused: 'Pausées' };
+            const isActive = filterStatus === status;
+            return (
+              <TouchableOpacity
+                key={status}
+                style={[
+                  styles.filterBtn,
+                  { backgroundColor: isActive ? COLORS.primary : theme.card, borderColor: isActive ? COLORS.primary : theme.border }
+                ]}
+                onPress={() => setFilterStatus(status)}
+              >
+                <Text style={[
+                    styles.filterText,
+                    { color: isActive ? '#fff' : theme.subText, fontWeight: isActive ? 'bold' : 'normal' }
+                  ]}
+                >
+                  {labels[status]}
+                </Text>
+              </TouchableOpacity>
+            );
+        })}
       </View>
 
-      {/* Liste des Darets ou message vide */}
-      {filtered.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>Aucune Daret pour le moment</Text>
-          <Text style={styles.emptySubtitle}>
-            Créez une nouvelle tontine pour commencer à épargner en groupe!
-          </Text>
-          <TouchableOpacity
-            style={styles.emptyBtn}
-            onPress={() => navigation.navigate('CreateDaret')}
-          >
-            <Plus size={20} color="#fff" />
-            <Text style={styles.emptyBtnText}>Créer une Daret</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={item => item.id}
-          renderItem={({ item: daret }) => (
-            <DaretListItem
-              daret={daret}
-              onPress={() => navigation.navigate('DaretDetail', { daretId: daret.id })}
-              onDelete={() => handleDeleteDaret(daret.id, daret.name)}
-              onToggle={() => handleToggleDaret(daret)}
-            />
-          )}
-          scrollEnabled={false}
-          contentContainerStyle={styles.listContainer}
-        />
-      )}
+      {/* --- LISTE --- */}
+      <FlatList
+        data={filtered}
+        keyExtractor={item => item.id}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+                <View style={[styles.emptyIcon, { backgroundColor: theme.card }]}>
+                    <Filter size={32} color={theme.subText} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>Aucune Daret trouvée</Text>
+                <Text style={[styles.emptySubtitle, { color: theme.subText }]}>
+                    Commence par créer une nouvelle Daret avec le bouton + en haut.
+                </Text>
+            </View>
+        }
+        renderItem={({ item: daret }) => (
+          <DaretListItem
+            daret={daret}
+            theme={theme}
+            onPress={() => navigation.navigate('DaretDetail', { daretId: daret.id })}
+            onDelete={() => handleDeleteDaret(daret.id, daret.name)}
+            onToggle={() => handleToggleDaret(daret)}
+          />
+        )}
+      />
     </View>
   );
 };
 
 /**
- * Composant pour afficher chaque Daret dans la liste
+ * Composant Carte Daret (Design Amélioré)
  */
-const DaretListItem = ({ daret, onPress, onDelete, onToggle }) => {
-  const nextRecipient = daret.members[daret.currentRoundIndex];
+const DaretListItem = ({ daret, theme, onPress, onDelete, onToggle }) => {
+  const members = daret.members || [];
+  const nextRecipient = members[daret.currentRoundIndex];
   const isOverdue = daret.nextDueDate && new Date(daret.nextDueDate) < new Date();
 
   return (
-    <TouchableOpacity style={styles.listItem} onPress={onPress} activeOpacity={0.7}>
-      <View style={styles.listItemContent}>
-        <View style={styles.listItemHeader}>
-          <Text style={styles.listItemTitle}>{daret.name}</Text>
-          <View style={[styles.badge, { backgroundColor: daret.status === 'active' ? '#d1fae5' : '#fee2e2' }]}>
-            <Text style={[styles.badgeText, { color: daret.status === 'active' ? '#065f46' : '#991b1b' }]}>
-              {daret.status === 'active' ? '🟢' : '⏸️'}
-            </Text>
+    <TouchableOpacity 
+      style={[styles.card, { backgroundColor: theme.card }]} 
+      onPress={onPress} 
+      activeOpacity={0.8}
+    >
+      {/* Ligne colorée à gauche pour le statut */}
+      <View style={[styles.statusLine, { backgroundColor: daret.status === 'active' ? COLORS.primary : '#ef4444' }]} />
+
+      <View style={styles.cardContent}>
+        
+        {/* Haut de la carte */}
+        <View style={styles.cardHeader}>
+          <View>
+              <Text style={[styles.cardTitle, { color: theme.text }]}>{daret.name}</Text>
+              <Text style={[styles.cardAmount, { color: theme.subText }]}>
+                  {daret.monthlyAmount} <Text style={{fontSize: 12}}>DH/mois</Text>
+              </Text>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: daret.status === 'active' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)' }]}>
+             <View style={[styles.statusDot, { backgroundColor: daret.status === 'active' ? '#10b981' : '#ef4444' }]} />
           </View>
         </View>
 
-        <View style={styles.listItemDetails}>
-          <View style={styles.detailItem}>
-            <Text style={styles.detailLabel}>Montant</Text>
-            <Text style={styles.detailValue}>{daret.monthlyAmount} DH/mois</Text>
-          </View>
-          <View style={styles.detailItem}>
-            <Text style={styles.detailLabel}>Membres</Text>
-            <Text style={styles.detailValue}>{daret.members.length}</Text>
-          </View>
-          <View style={styles.detailItem}>
-            <Text style={styles.detailLabel}>Tours</Text>
-            <Text style={styles.detailValue}>{daret.roundHistory.length}/{daret.totalCycles}</Text>
-          </View>
+        {/* Infos Milieu */}
+        <View style={styles.cardStats}>
+            <View>
+                <Text style={[styles.statLabel, { color: theme.subText }]}>Membres</Text>
+                <Text style={[styles.statValue, { color: theme.text }]}>{members.length}</Text>
+            </View>
+            <View>
+                <Text style={[styles.statLabel, { color: theme.subText }]}>Tours</Text>
+                <Text style={[styles.statValue, { color: theme.text }]}>
+                    {daret.roundHistory?.length || 0}/{daret.totalCycles || 0}
+                </Text>
+            </View>
+            
+            {/* Actions Rapides */}
+            <View style={{flexDirection: 'row', gap: 8}}>
+                <TouchableOpacity onPress={onToggle} style={[styles.miniBtn, { backgroundColor: theme.bg }]}>
+                    {daret.status === 'active' ? <Text>⏸️</Text> : <Text>▶️</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={onDelete} style={[styles.miniBtn, { backgroundColor: '#fee2e2' }]}>
+                    <X size={16} color="#dc2626" />
+                </TouchableOpacity>
+            </View>
         </View>
 
-        {nextRecipient && (
-          <View style={[styles.recipientSection, isOverdue && styles.recipientSectionLate]}>
-            <Text style={styles.recipientLabel}>Prochain: {nextRecipient.name}</Text>
-            {isOverdue && (
-              <View style={styles.overdueIndicator}>
-                <AlertCircle size={12} color="#dc2626" />
-                <Text style={styles.overdueLabel}>Retard</Text>
-              </View>
+        {/* Bas de carte : Prochain */}
+        <View style={[styles.nextSection, { backgroundColor: theme.bg }]}>
+            {nextRecipient ? (
+                <Text style={[styles.nextText, { color: theme.text }]}>
+                    Prochain : <Text style={{fontWeight: 'bold', color: COLORS.primary}}>{nextRecipient.name}</Text>
+                </Text>
+            ) : (
+                <Text style={[styles.nextText, { color: theme.subText }]}>Terminée</Text>
             )}
-          </View>
-        )}
-      </View>
+            
+            {isOverdue && (
+                <View style={{flexDirection:'row', alignItems:'center', gap:4}}>
+                    <AlertCircle size={14} color="#ef4444" />
+                    <Text style={{fontSize:12, color:'#ef4444', fontWeight:'bold'}}>Retard</Text>
+                </View>
+            )}
+        </View>
 
-      <View style={styles.listItemActions}>
-        <TouchableOpacity
-          style={styles.actionIconBtn}
-          onPress={onToggle}
-        >
-          <Text style={styles.actionText}>{daret.status === 'active' ? '⏸️' : '▶️'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.actionIconBtn, styles.deleteBtn]}
-          onPress={onDelete}
-        >
-          <X size={18} color="#dc2626" />
-        </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
 };
 
 /**
- * 🆕 Écran de création d'une nouvelle Daret
+ * Écran Création avec Thème (QUI MANQUAIT DANS TON COPY/PASTE)
  */
 export const CreateDaretScreen = ({ navigation }) => {
   const { createDaret } = useDaret();
-  const [step, setStep] = useState(1); // 1: infos, 2: membres
+  const { theme } = useTheme(); 
+  const [step, setStep] = useState(1);
   const [daretName, setDaretName] = useState('');
   const [monthlyAmount, setMonthlyAmount] = useState('');
   const [members, setMembers] = useState([]);
@@ -210,26 +222,12 @@ export const CreateDaretScreen = ({ navigation }) => {
     }
   };
 
-  const handleRemoveMember = (memberId) => {
-    setMembers(members.filter(m => m.id !== memberId));
-  };
+  const handleRemoveMember = (memberId) => setMembers(members.filter(m => m.id !== memberId));
 
   const handleCreateDaret = async () => {
-    if (!daretName.trim()) {
-      Alert.alert('Erreur', 'Veuillez entrer un nom pour la Daret');
-      return;
-    }
-    if (!monthlyAmount || parseFloat(monthlyAmount) <= 0) {
-      Alert.alert('Erreur', 'Veuillez entrer un montant valide');
-      return;
-    }
-    if (members.length < 2) {
-      Alert.alert('Erreur', 'Une Daret doit avoir au moins 2 membres');
-      return;
-    }
-
+    if (!daretName.trim() || !monthlyAmount || members.length < 2) return;
     try {
-      const newDaret = await createDaret({
+      await createDaret({
         name: daretName.trim(),
         monthlyAmount: parseFloat(monthlyAmount),
         members: members.map(m => ({
@@ -238,59 +236,49 @@ export const CreateDaretScreen = ({ navigation }) => {
           joinedAt: new Date().toISOString(),
           status: 'active',
         })),
+        roundHistory: [], currentRoundIndex: 0, totalCycles: members.length
       });
-
-      Alert.alert('Succès', 'Daret créée avec succès!');
-      navigation.replace('DaretDetail', { daretId: newDaret.id });
-    } catch (error) {
-      Alert.alert('Erreur', 'Impossible de créer la Daret');
-      console.error(error);
-    }
+      Alert.alert('Succès', 'Daret créée !');
+      navigation.goBack();
+    } catch (e) { console.error(e); }
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <ScrollView style={styles.scrollView}>
-        {/* En-tête */}
-        <View style={styles.createHeader}>
+        <View style={[styles.createHeader, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <X size={24} color={COLORS.primary} />
           </TouchableOpacity>
-          <Text style={styles.createTitle}>🆕 Créer une Daret</Text>
+          <Text style={[styles.createTitle, { color: theme.text }]}>🆕 Créer une Daret</Text>
           <View style={{ width: 24 }} />
         </View>
 
-        {/* Étape 1: Infos de base */}
         {step === 1 && (
           <View style={styles.formContainer}>
-            <Text style={styles.stepTitle}>Étape 1 - Informations de base</Text>
-
+            <Text style={[styles.stepTitle, { color: theme.text }]}>Étape 1 - Informations</Text>
+            
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Nom de la Daret *</Text>
+              <Text style={[styles.label, { color: theme.text }]}>Nom</Text>
               <TextInput
-                style={styles.input}
-                placeholder="Ex: Daret de la famille"
+                style={[styles.input, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
+                placeholder="Ex: Daret Famille"
                 value={daretName}
                 onChangeText={setDaretName}
-                placeholderTextColor="#999"
+                placeholderTextColor={theme.subText}
               />
             </View>
 
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Montant mensuel par personne (DH) *</Text>
+              <Text style={[styles.label, { color: theme.text }]}>Montant (DH)</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
                 placeholder="Ex: 500"
                 value={monthlyAmount}
                 onChangeText={setMonthlyAmount}
                 keyboardType="numeric"
-                placeholderTextColor="#999"
+                placeholderTextColor={theme.subText}
               />
-              {monthlyAmount && (
-                <Text style={styles.helperText}>
-                  💰 Pot mensuel: {parseInt(monthlyAmount) * 2} DH (2 membres) jusqu'à {parseInt(monthlyAmount) * 5} DH (5 membres)
-                </Text>
-              )}
             </View>
 
             <TouchableOpacity
@@ -304,38 +292,30 @@ export const CreateDaretScreen = ({ navigation }) => {
           </View>
         )}
 
-        {/* Étape 2: Ajouter les membres */}
         {step === 2 && (
           <View style={styles.formContainer}>
-            <Text style={styles.stepTitle}>Étape 2 - Ajouter les membres</Text>
-
+            <Text style={[styles.stepTitle, { color: theme.text }]}>Étape 2 - Membres</Text>
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Nom du membre *</Text>
+              <Text style={[styles.label, { color: theme.text }]}>Nom du membre</Text>
               <View style={styles.inputWithBtn}>
                 <TextInput
-                  style={[styles.input, styles.inputFlex]}
+                  style={[styles.input, styles.inputFlex, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
                   placeholder="Ex: Ahmed"
                   value={memberName}
                   onChangeText={setMemberName}
-                  placeholderTextColor="#999"
+                  placeholderTextColor={theme.subText}
                 />
-                <TouchableOpacity
-                  style={[styles.addMemberBtn, !memberName && { opacity: 0.5 }]}
-                  onPress={handleAddMember}
-                  disabled={!memberName}
-                >
+                <TouchableOpacity style={[styles.addMemberBtn, !memberName && { opacity: 0.5 }]} onPress={handleAddMember} disabled={!memberName}>
                   <Plus size={20} color="#fff" />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* Liste des membres ajoutés */}
             {members.length > 0 && (
-              <View style={styles.membersList}>
-                <Text style={styles.membersListTitle}>Membres ajoutés ({members.length}):</Text>
+              <View style={[styles.membersList, { backgroundColor: theme.card }]}>
                 {members.map((member, idx) => (
-                  <View key={member.id} style={styles.memberItem}>
-                    <Text style={styles.memberItemText}>#{idx + 1} {member.name}</Text>
+                  <View key={member.id} style={[styles.memberItem, { backgroundColor: theme.bg }]}>
+                    <Text style={[styles.memberItemText, { color: theme.text }]}>#{idx + 1} {member.name}</Text>
                     <TouchableOpacity onPress={() => handleRemoveMember(member.id)}>
                       <X size={18} color="#dc2626" />
                     </TouchableOpacity>
@@ -345,18 +325,11 @@ export const CreateDaretScreen = ({ navigation }) => {
             )}
 
             <View style={styles.stepButtonsRow}>
-              <TouchableOpacity
-                style={[styles.btn, styles.btnSecondary]}
-                onPress={() => setStep(1)}
-              >
+              <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => setStep(1)}>
                 <Text style={styles.btnTextSecondary}>Retour</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.btn, styles.btnPrimary, members.length < 2 && { opacity: 0.5 }]}
-                onPress={handleCreateDaret}
-                disabled={members.length < 2}
-              >
-                <Text style={styles.btnText}>Créer la Daret</Text>
+              <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={handleCreateDaret}>
+                <Text style={styles.btnText}>Créer</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -367,321 +340,103 @@ export const CreateDaretScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: 16,
-    color: '#666',
-  },
+  container: { flex: 1 },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  
+  // HEADER AJUSTÉ
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#000',
-  },
-  addBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  filterBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginRight: 8,
-    backgroundColor: '#f0f0f0',
-  },
-  filterBtnActive: {
-    backgroundColor: COLORS.primary,
-  },
-  filterText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#666',
-  },
-  filterTextActive: {
-    color: '#fff',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#000',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  emptyBtn: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.primary,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight + 20 : 60, // MARGE HAUTE CORRIGÉE
     paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  emptyBtnText: {
-    color: '#fff',
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  listContainer: {
-    paddingVertical: 8,
-  },
-  listItem: {
+    paddingBottom: 15,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 8,
-    marginHorizontal: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.primary,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
   },
-  listItemContent: {
-    flex: 1,
-  },
-  listItemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  listItemTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#000',
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  listItemDetails: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  detailItem: {
-    flex: 1,
-  },
-  detailLabel: {
-    fontSize: 10,
-    color: '#999',
-    marginBottom: 2,
-  },
-  detailValue: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#000',
-  },
-  recipientSection: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    backgroundColor: '#f0fdf4',
-    borderRadius: 6,
-    borderLeftWidth: 2,
-    borderLeftColor: COLORS.primary,
-  },
-  recipientSectionLate: {
-    backgroundColor: '#fef2f2',
-    borderLeftColor: '#dc2626',
-  },
-  recipientLabel: {
-    fontSize: 11,
-    color: '#065f46',
-    fontWeight: '500',
-  },
-  overdueIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  overdueLabel: {
-    fontSize: 10,
-    color: '#dc2626',
-    marginLeft: 4,
-    fontWeight: '500',
-  },
-  listItemActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  actionIconBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: 6,
-    marginLeft: 4,
-  },
-  deleteBtn: {
-    backgroundColor: '#fee2e2',
-  },
-  actionText: {
-    fontSize: 16,
+  headerTitle: { fontSize: 26, fontWeight: 'bold' },
+  addBtn: { 
+      backgroundColor: COLORS.primary, 
+      width: 45, height: 45, 
+      borderRadius: 12, 
+      justifyContent: 'center', alignItems: 'center',
+      shadowColor: COLORS.primary, shadowOpacity: 0.3, shadowOffset: {width:0, height:4}, elevation: 5
   },
 
-  // CreateDaret styles
-  scrollView: {
-    flex: 1,
+  // FILTRES
+  filterContainer: {
+      flexDirection: 'row',
+      paddingHorizontal: 20,
+      marginBottom: 15,
+      gap: 10
   },
-  createHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+  filterBtn: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+      borderWidth: 1,
   },
-  createTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#000',
-  },
-  formContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 20,
-  },
-  stepTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 20,
-    color: '#000',
-  },
-  formGroup: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 8,
-    color: '#000',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: '#000',
-    backgroundColor: '#fff',
-  },
-  inputWithBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  inputFlex: {
-    flex: 1,
-    marginRight: 8,
-  },
-  addMemberBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  helperText: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 6,
-    fontStyle: 'italic',
-  },
-  membersList: {
-    marginBottom: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    backgroundColor: '#f9fafb',
-    borderRadius: 8,
-  },
-  membersListTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 10,
-    color: '#000',
-  },
-  memberItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    backgroundColor: '#fff',
-    borderRadius: 6,
-    marginVertical: 4,
-  },
-  memberItemText: {
-    fontSize: 13,
-    color: '#000',
-    fontWeight: '500',
-  },
+  filterText: { fontSize: 13 },
+
+  // LISTE
+  listContent: { paddingHorizontal: 20, paddingBottom: 40 },
   
-  btnSecondary: {
-    backgroundColor: '#e5e7eb',
-    flex: 1,
-    marginRight: 8,
+  // DESIGN CARTE
+  card: {
+      borderRadius: 16,
+      marginBottom: 15,
+      flexDirection: 'row',
+      overflow: 'hidden', // Pour la ligne de statut
+      // Ombres
+      shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 2,
   },
-  btnText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 15,
+  statusLine: { width: 5, height: '100%' },
+  cardContent: { flex: 1, padding: 15 },
+  
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 15 },
+  cardTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
+  cardAmount: { fontSize: 14, fontWeight: 'bold' },
+  
+  statusBadge: { padding: 6, borderRadius: 20 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+
+  cardStats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
+  statLabel: { fontSize: 11, marginBottom: 2 },
+  statValue: { fontSize: 15, fontWeight: 'bold' },
+
+  miniBtn: { width: 32, height: 32, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
+
+  nextSection: { 
+      padding: 10, 
+      borderRadius: 8, 
+      flexDirection: 'row', 
+      justifyContent: 'space-between', 
+      alignItems: 'center' 
   },
-  btnTextSecondary: {
-    color: '#000',
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  stepButtonsRow: {
-    flexDirection: 'row',
-    marginTop: 24,
-  },
+  nextText: { fontSize: 13 },
+
+  // EMPTY STATE
+  emptyContainer: { alignItems: 'center', marginTop: 50, paddingHorizontal: 40 },
+  emptyIcon: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
+  emptyTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
+  emptySubtitle: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+
+  // Create Header Styles
+  createHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1 },
+  createTitle: { fontSize: 18, fontWeight: '600' },
+  formContainer: { padding: 20 },
+  stepTitle: { fontSize: 18, fontWeight: '600', marginBottom: 20 },
+  formGroup: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: '500', marginBottom: 8 },
+  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 14 },
+  inputWithBtn: { flexDirection: 'row', alignItems: 'center' },
+  inputFlex: { flex: 1, marginRight: 8 },
+  addMemberBtn: { backgroundColor: COLORS.primary, padding: 10, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
+  membersList: { marginBottom: 16, padding: 12, borderRadius: 8 },
+  memberItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 8, borderRadius: 6, marginVertical: 4 },
+  memberItemText: { fontSize: 13, fontWeight: '500' },
+  btn: { paddingVertical: 12, borderRadius: 8, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10 },
+  btnPrimary: { backgroundColor: COLORS.primary, flex: 1 },
+  btnSecondary: { backgroundColor: '#e5e7eb', flex: 1, marginRight: 8 },
+  btnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  btnTextSecondary: { color: '#000', fontWeight: '600', fontSize: 15 },
+  stepButtonsRow: { flexDirection: 'row', marginTop: 24 },
 });
