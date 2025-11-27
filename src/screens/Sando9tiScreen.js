@@ -9,8 +9,6 @@ import { PiggyBank, ArrowUpCircle, ArrowDownCircle, Target, Edit2, Trash2, X } f
 
 export default function Sando9tiScreen({ navigation }) {
   const { theme } = useTheme();
-  
-  // ✅ ON RÉCUPÈRE 'addTransaction' DU CONTEXTE
   const { goals, addGoal, updateGoal, deleteGoal, addTransaction } = useBudget();
   
   const [modalType, setModalType] = useState(null);
@@ -33,33 +31,31 @@ export default function Sando9tiScreen({ navigation }) {
     closeModal();
   };
 
-  // --- 2. DÉPOSER (Modifié) ---
+  // --- 2. DÉPOSER ---
   const handleDeposit = async () => {
     if (!selectedGoal || !amountInput) return;
     const amount = parseFloat(amountInput);
     
-    // A. On met à jour la tirelire
     await updateGoal({ 
         ...selectedGoal, 
         saved: selectedGoal.saved + amount 
     });
 
-    // B. ✅ ON CRÉE UNE DÉPENSE AUTOMATIQUE DANS L'ACCUEIL
     await addTransaction({
         id: Date.now().toString(),
         title: `Épargne : ${selectedGoal.name}`,
         amount: amount,
-        type: 'expense', // C'est une sortie d'argent du compte courant
-        category: 'epargne', // ID de la catégorie Épargne (icône cochon)
+        type: 'expense',
+        category: 'epargne', // ID important pour le graphique
         date: new Date().toISOString(),
         dateISO: new Date().toISOString()
     });
     
     closeModal();
-    Alert.alert("Succès", `500 DH ajoutés à ${selectedGoal.name} et déduits de ton solde ! 📉`);
+    Alert.alert("Succès", `Tu as ajouté ${amount} DH ! 🐷`);
   };
 
-  // --- 3. RETIRER (Modifié) ---
+  // --- 3. RETIRER (CORRIGÉ) ---
   const handleWithdraw = async () => {
     if (!selectedGoal || !amountInput) return;
     const amount = parseFloat(amountInput);
@@ -69,25 +65,29 @@ export default function Sando9tiScreen({ navigation }) {
       return;
     }
     
-    // A. On met à jour la tirelire
+    // A. Mise à jour tirelire
     await updateGoal({ 
         ...selectedGoal, 
         saved: selectedGoal.saved - amount 
     });
 
-    // B. ✅ ON CRÉE UNE ENTRÉE D'ARGENT DANS L'ACCUEIL
+    // B. Transaction Inverse
     await addTransaction({
         id: Date.now().toString(),
         title: `Retrait Épargne : ${selectedGoal.name}`,
         amount: amount,
-        type: 'income', // L'argent revient dans la poche disponible
-        category: 'revenu',
+        type: 'income', // C'est une entrée (récupération)
+        
+        // ⚠️ CORRECTION ICI : On garde la catégorie 'epargne'
+        // Pour que StatsScreen sache qu'il faut soustraire ça du budget épargne
+        category: 'epargne', 
+        
         date: new Date().toISOString(),
         dateISO: new Date().toISOString()
     });
     
     closeModal();
-    Alert.alert("Retrait", `Tu as récupéré ${amount} DH dans ton solde disponible ! 📈`);
+    Alert.alert("Retrait", `Tu as retiré ${amount} DH.`);
   };
 
   // --- 4. SUPPRIMER ---

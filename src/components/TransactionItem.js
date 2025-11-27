@@ -9,12 +9,15 @@ export default function TransactionItem({ item, theme, onLongPress }) {
   // On cherche la catégorie correspondante
   const categoryDef = allCategories.find(c => c.id === item.category);
 
-  // --- 1. GESTION DES ICÔNES ---
+  // --- CONFIGURATION PAR DÉFAUT ---
   let IconComponent = categoryDef?.icon || HelpCircle;
   let iconColor = categoryDef?.color || theme.text;
   let iconBg = categoryDef?.bg || theme.bg;
   let categoryName = categoryDef?.name || 'Autre';
 
+  // --- RÈGLES SPÉCIALES ---
+
+  // 1. CAS DARET
   if (item.category === 'daret') {
     categoryName = 'Daret';
     if (item.type === 'expense') {
@@ -27,12 +30,16 @@ export default function TransactionItem({ item, theme, onLongPress }) {
       iconBg = '#d1fae5';
     }
   }
+  
+  // 2. CAS SANDO9TI (ÉPARGNE) -> ✅ MODIFIÉ EN VERT
   else if (item.category === 'epargne') {
     categoryName = 'Sando9ti';
-    IconComponent = PiggyBank;
-    iconColor = '#f97316';
-    iconBg = '#ffedd5';
+    IconComponent = PiggyBank; 
+    iconColor = '#10b981'; // Vert (au lieu d'orange)
+    iconBg = '#d1fae5';    // Vert clair
   }
+
+  // 3. CAS REVENU GÉNÉRAL
   else if (item.type === 'income' && !categoryDef) {
     categoryName = 'Revenu';
     IconComponent = ArrowUpCircle;
@@ -40,22 +47,12 @@ export default function TransactionItem({ item, theme, onLongPress }) {
     iconBg = '#d1fae5';
   }
 
-  // --- 2. GESTION DE LA DATE (FORMAT FIXE : JJ/MM/AAAA) ---
-  
-  // A. On récupère la date brute
+  // --- GESTION DE LA DATE ---
   let dateObj = new Date(item.date || item.dateISO);
-
-  // B. Si la date est invalide, on prend la date d'aujourd'hui
   if (isNaN(dateObj.getTime())) {
     dateObj = new Date();
   }
-
-  // C. On formate manuellement pour avoir toujours : 27/11/2025
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0'); // Les mois commencent à 0
-  const year = dateObj.getFullYear();
-  
-  const displayDate = `${day}/${month}/${year}`;
+  const displayDate = dateObj.toLocaleDateString('fr-FR'); // Format JJ/MM/AAAA
 
   return (
     <TouchableOpacity 
@@ -63,10 +60,12 @@ export default function TransactionItem({ item, theme, onLongPress }) {
       style={[styles.container, { backgroundColor: theme.card }]}
       activeOpacity={0.7}
     >
+      {/* Icône à gauche */}
       <View style={[styles.iconContainer, { backgroundColor: iconBg }]}>
         <IconComponent size={24} color={iconColor} />
       </View>
 
+      {/* Textes au centre */}
       <View style={styles.content}>
         <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
           {item.title}
@@ -76,6 +75,7 @@ export default function TransactionItem({ item, theme, onLongPress }) {
         </Text>
       </View>
 
+      {/* Montant à droite */}
       <Text 
         style={[
           styles.amount, 
